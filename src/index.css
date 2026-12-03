@@ -1,0 +1,188 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-main: #F5F5F4;
+  --bg-secondary: #ECECE9;
+  --bg-card: #FFFFFF;
+  --text-primary: #181A1B;
+  --text-secondary: #52555A;
+  --text-muted: #7B7E84;
+  --accent: #B8860B;
+  --accent-bg: #E2B714;
+  --accent-text: #181A1B;
+  --correct: #227852;
+  --incorrect: #C23B3B;
+  --border: #D6D6D3;
+  --key-bg: #FFFFFF;
+  --key-border: #C9C9C5;
+  --key-active-bg: #E2B714;
+  --key-active-text: #181A1B;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html.dark {
+  --bg-main: #181A1B;
+  --bg-secondary: #222426;
+  --bg-card: #26282A;
+  --text-primary: #E5E5E5;
+  --text-secondary: #929598;
+  --text-muted: #646669;
+  --accent: #E2B714;
+  --accent-bg: #E2B714;
+  --accent-text: #181A1B;
+  --correct: #80BFA0;
+  --incorrect: #D97979;
+  --border: #343638;
+  --key-bg: #222426;
+  --key-border: #3A3D40;
+  --key-active-bg: #E2B714;
+  --key-active-text: #181A1B;
+}
+
+html.high-contrast {
+  --bg-main: #000000;
+  --bg-secondary: #121212;
+  --bg-card: #181818;
+  --text-primary: #FFFFFF;
+  --text-secondary: #E0E0E0;
+  --text-muted: #B0B0B0;
+  --accent: #FFD600;
+  --accent-bg: #FFD600;
+  --accent-text: #000000;
+  --correct: #4ADE80;
+  --incorrect: #FF6B6B;
+  --border: #666666;
+  --key-bg: #141414;
+  --key-border: #7A7A7A;
+  --key-active-bg: #FFD600;
+  --key-active-text: #000000;
+}
+
+html.high-contrast:not(.dark) {
+  --bg-main: #FFFFFF;
+  --bg-secondary: #F0F0F0;
+  --bg-card: #FFFFFF;
+  --text-primary: #000000;
+  --text-secondary: #1F1F1F;
+  --text-muted: #404040;
+  --accent: #8A5A00;
+  --accent-bg: #FFD600;
+  --accent-text: #000000;
+  --correct: #0B5E38;
+  --incorrect: #A61B1B;
+  --border: #333333;
+  --key-bg: #FFFFFF;
+  --key-border: #222222;
+  --key-active-bg: #FFD600;
+  --key-active-text: #000000;
+}
+
+html[data-text-size="small"] {
+  font-size: 14px;
+}
+
+html[data-text-size="medium"] {
+  font-size: 16px;
+}
+
+html[data-text-size="large"] {
+  font-size: 18px;
+}
+
+html[data-text-size="xlarge"] {
+  font-size: 20px;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.font-mono-typing {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible keyboard focus ring for accessibility */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Reduced motion support */
+html.reduced-motion *,
+html.reduced-motion *::before,
+html.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Larger interactive controls mode */
+html.larger-controls button,
+html.larger-controls select,
+html.larger-controls input:not([type="checkbox"]):not([type="radio"]),
+html.larger-controls textarea {
+  min-height: 46px;
+}
+
+html.larger-controls .control-pad {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+/* Subtle caret blink for Monkeytype experience */
+@keyframes caret-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.animate-caret {
+  animation: caret-pulse 1.05s ease-in-out infinite;
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}

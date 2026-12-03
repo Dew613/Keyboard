@@ -1,0 +1,6 @@
+{
+  "name": "Keyboard",
+  "description": "A modern, minimalist keyboard learning platform and touch typing studio designed for adult beginners and senior citizens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
