@@ -5,8 +5,8 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
-  base: '/Keyboard/',
   return {
+    base: '/Keyboard/',
     plugins: [
       react(),
       tailwindcss(),
