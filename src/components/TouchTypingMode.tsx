@@ -94,6 +94,7 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
   const [roundWords, setRoundWords] = useState<string[]>([]);
   const [lastResult, setLastResult] = useState<TypingSessionResult | null>(null);
   const [previousAttempt, setPreviousAttempt] = useState<TypingAttempt | null>(null);
+  const [showKeyboardGuide, setShowKeyboardGuide] = useState(true);
 
   useEffect(() => {
     setPhase('intro');
@@ -377,6 +378,8 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
               onChangeTypingTextSize={onChangeTypingTextSize}
               focusMode={focusMode}
               onToggleFocusMode={onToggleFocusMode}
+              showKeyboardGuide={showKeyboardGuide}
+              onToggleKeyboardGuide={() => setShowKeyboardGuide((v) => !v)}
               onComplete={handleSessionComplete}
               onRestartRequested={startRound}
             />

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react';
+import { Keyboard, Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react';
 import { AccessibilityPreferences, TypingTextSize } from '../types';
 import { playKeySound } from '../utils/sound';
+import { getFingerGuideForChar, InteractiveKeyboard } from './InteractiveKeyboard';
 
 export interface TypingSessionResult {
   wpm: number;
@@ -26,6 +27,8 @@ interface TypingExerciseProps {
   showProgress?: boolean;
   highlightErrors?: boolean;
   soundEnabled?: boolean;
+  showKeyboardGuide?: boolean;
+  onToggleKeyboardGuide?: () => void;
   onComplete: (result: TypingSessionResult) => void;
   onRestartRequested?: () => void;
   autoFocus?: boolean;
@@ -47,10 +50,12 @@ export const TypingExercise: React.FC<TypingExerciseProps> = ({
   showProgress = true,
   highlightErrors = true,
   soundEnabled = true,
+  showKeyboardGuide = false,
+  onToggleKeyboardGuide,
   onComplete,
   onRestartRequested,
   autoFocus = true,
-}: TypingExerciseProps & { autoFocus?: boolean }) => {
+}) => {
   // Word-by-word state
   const [wordIndex, setWordIndex] = useState(0);
   const [currentInput, setCurrentInput] = useState('');
@@ -71,10 +76,38 @@ export const TypingExercise: React.FC<TypingExerciseProps> = ({
   const [correctKeystrokes, setCorrectKeystrokes] = useState(0);
   const [isFocused, setIsFocused] = useState(autoFocus);
   const [finished, setFinished] = useState(false);
+  const [pressedCodes, setPressedCodes] = useState<Set<string>>(new Set());
 
   const inputRef = useRef<HTMLInputElement>(null);
   const finishedRef = useRef(false);
   const wordsKey = words.join('\u0001');
+
+  // Track physical key presses when keyboard guide is visible
+  useEffect(() => {
+    if (!showKeyboardGuide) {
+      setPressedCodes(new Set());
+      return;
+    }
+    const onDown = (e: KeyboardEvent) => {
+      setPressedCodes((prev) => new Set(prev).add(e.code));
+    };
+    const onUp = (e: KeyboardEvent) => {
+      setPressedCodes((prev) => {
+        const next = new Set(prev);
+        next.delete(e.code);
+        return next;
+      });
+    };
+    const onBlur = () => setPressedCodes(new Set());
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [showKeyboardGuide]);
 
   // Reset only when actual exercise content/mode/timer changes
   useEffect(() => {
@@ -413,6 +446,26 @@ export const TypingExercise: React.FC<TypingExerciseProps> = ({
             <span>Restart</span>
           </button>
 
+          {onToggleKeyboardGuide && (
+            <button
+              type="button"
+              onClick={() => {
+                onToggleKeyboardGuide();
+                setTimeout(() => inputRef.current?.focus(), 20);
+              }}
+              aria-pressed={showKeyboardGuide}
+              title={showKeyboardGuide ? 'Hide finger guide keyboard' : 'Show finger guide keyboard'}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs transition-colors cursor-pointer whitespace-nowrap ${
+                showKeyboardGuide
+                  ? 'border-[var(--accent)] bg-[var(--accent-bg)] text-[var(--accent-text)] font-semibold'
+                  : 'border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{showKeyboardGuide ? 'Hide Keyboard' : 'Show Keyboard'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleFocusMode}
@@ -429,7 +482,7 @@ export const TypingExercise: React.FC<TypingExerciseProps> = ({
       {/* Distraction-Free Typing Stage */}
       <div
         onClick={() => inputRef.current?.focus()}
-        className="relative min-h-[240px] flex flex-col items-center justify-center py-10 px-4 sm:px-8 rounded-lg border border-[var(--border)]/60 bg-[var(--bg-main)] cursor-text select-none"
+        className="relative min-h-[220px] flex flex-col items-center justify-center py-8 px-4 sm:px-8 rounded-lg border border-[var(--border)]/60 bg-[var(--bg-main)] cursor-text select-none"
       >
         <input
           ref={inputRef}
@@ -557,6 +610,73 @@ export const TypingExercise: React.FC<TypingExerciseProps> = ({
           />
         </div>
       )}
+
+      {/* Optional Visual Finger-Guide Keyboard */}
+      {showKeyboardGuide && !paused && !finished && (() => {
+        const targetWord = words[wordIndex] || '';
+        const needsBackspace =
+          mode === 'word-by-word' && currentInput.length > targetWord.length;
+        const nextChar =
+          mode === 'word-by-word'
+            ? targetWord[currentInput.length] || ''
+            : passage[streamInput.length] || '';
+        const guide = needsBackspace ? null : getFingerGuideForChar(nextChar);
+
+        const highlighted = needsBackspace
+          ? ['Backspace']
+          : guide
+          ? guide.shiftCode
+            ? [guide.shiftCode, guide.code]
+            : [guide.code]
+          : [];
+
+        return (
+          <div className="space-y-2.5 pt-1" onClick={() => inputRef.current?.focus()}>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+              <div>
+                {needsBackspace ? (
+                  <span>
+                    Extra letter typed — press{' '}
+                    <strong className="font-mono-typing text-[var(--accent)]">
+                      {prefs.os === 'mac' ? 'Delete' : 'Backspace'}
+                    </strong>{' '}
+                    with your <strong className="text-[var(--text-primary)]">Right Pinky</strong>
+                  </span>
+                ) : guide ? (
+                  <span>
+                    Next key:{' '}
+                    <strong className="font-mono-typing text-[var(--accent)]">
+                      {guide.displayKey}
+                    </strong>{' '}
+                    ·{' '}
+                    <strong className="text-[var(--text-primary)]">
+                      {guide.needsShift
+                        ? `Hold ${guide.shiftCode === 'ShiftLeft' ? 'Left' : 'Right'} Shift + ${guide.fingerLabel}`
+                        : guide.fingerLabel}
+                    </strong>
+                  </span>
+                ) : (
+                  <span>Visual finger placement guide</span>
+                )}
+              </div>
+              <span className="text-[var(--text-muted)]">
+                Color-coded by finger · Yellow shows the next key
+              </span>
+            </div>
+
+            <InteractiveKeyboard
+              os={prefs.os}
+              pressedCodes={pressedCodes}
+              highlightedCodes={highlighted}
+              showFingerColors={true}
+              showShiftSymbols={true}
+              showFunctionRow={false}
+              shiftActive={Boolean(guide?.needsShift)}
+              scale="compact"
+            />
+          </div>
+        );
+      })()}
     </div>
   );
 };

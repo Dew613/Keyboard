@@ -32,6 +32,7 @@ export const FreePlay: React.FC<FreePlayProps> = ({
   const [showProgress, setShowProgress] = useState(true);
   const [highlightErrors, setHighlightErrors] = useState(true);
   const [soundFeedback, setSoundFeedback] = useState(prefs.soundEnabled);
+  const [showKeyboardGuide, setShowKeyboardGuide] = useState(false);
   const [seed, setSeed] = useState(0);
   const [summary, setSummary] = useState<TypingSessionResult | null>(null);
 
@@ -192,6 +193,15 @@ export const FreePlay: React.FC<FreePlayProps> = ({
               />
               <span>Sound feedback</span>
             </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showKeyboardGuide}
+                onChange={(e) => setShowKeyboardGuide(e.target.checked)}
+                className="accent-[var(--accent-bg)]"
+              />
+              <span>Keyboard guide</span>
+            </label>
           </div>
 
           {source === 'custom' && (
@@ -228,6 +238,8 @@ export const FreePlay: React.FC<FreePlayProps> = ({
           showProgress={showProgress}
           highlightErrors={highlightErrors}
           soundEnabled={soundFeedback}
+          showKeyboardGuide={showKeyboardGuide}
+          onToggleKeyboardGuide={() => setShowKeyboardGuide((v) => !v)}
           onComplete={handleComplete}
           onRestartRequested={regenerate}
           autoFocus={source !== 'custom'}

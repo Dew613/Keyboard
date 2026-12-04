@@ -135,6 +135,45 @@ export function charToKeyCode(char: string): string | null {
   return shiftMap[char] || null;
 }
 
+const CODE_TO_KEYDEF = new Map<string, KeyDefinition>(
+  KEYBOARD_ROWS.flat().map((k) => [k.code, k])
+);
+
+const SHIFT_REQUIRED_CHARS = new Set(
+  '~!@#$%^&*()_+{}|:"<>?'.split('')
+);
+
+export function getFingerGuideForChar(char: string): {
+  code: string;
+  shiftCode?: 'ShiftLeft' | 'ShiftRight';
+  fingerLabel: string;
+  needsShift: boolean;
+  displayKey: string;
+} | null {
+  if (!char) return null;
+  const code = charToKeyCode(char);
+  if (!code) return null;
+
+  const keyDef = CODE_TO_KEYDEF.get(code);
+  const finger = keyDef?.finger;
+  const fingerLabel = finger ? FINGER_COLORS[finger].label : 'Finger';
+  const needsShift = /^[A-Z]$/.test(char) || SHIFT_REQUIRED_CHARS.has(char);
+
+  let shiftCode: 'ShiftLeft' | 'ShiftRight' | undefined;
+  if (needsShift) {
+    const isLeftHand = finger?.startsWith('left-');
+    shiftCode = isLeftHand ? 'ShiftRight' : 'ShiftLeft';
+  }
+
+  return {
+    code,
+    shiftCode,
+    fingerLabel,
+    needsShift,
+    displayKey: char === ' ' ? 'Spacebar' : char,
+  };
+}
+
 interface InteractiveKeyboardProps {
   os: OperatingSystem;
   pressedCodes?: Set<string>;
