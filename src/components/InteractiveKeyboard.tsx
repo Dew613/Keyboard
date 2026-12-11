@@ -1,5 +1,5 @@
 import React from 'react';
-import { KeyDefinition, OperatingSystem } from '../types';
+import { FingerId, KeyDefinition, OperatingSystem } from '../types';
 
 export const FINGER_COLORS: Record<NonNullable<KeyDefinition['finger']>, { bg: string; border: string; label: string }> = {
   'left-pinky': { bg: 'rgba(217, 121, 121, 0.16)', border: 'rgba(217, 121, 121, 0.55)', label: 'Left Pinky' },
@@ -146,6 +146,7 @@ const SHIFT_REQUIRED_CHARS = new Set(
 export function getFingerGuideForChar(char: string): {
   code: string;
   shiftCode?: 'ShiftLeft' | 'ShiftRight';
+  finger?: FingerId;
   fingerLabel: string;
   needsShift: boolean;
   displayKey: string;
@@ -168,6 +169,7 @@ export function getFingerGuideForChar(char: string): {
   return {
     code,
     shiftCode,
+    finger,
     fingerLabel,
     needsShift,
     displayKey: char === ' ' ? 'Spacebar' : char,
@@ -181,12 +183,15 @@ interface InteractiveKeyboardProps {
   correctCodes?: string[];
   incorrectCodes?: string[];
   showFingerColors?: boolean;
+  showFingerLegend?: boolean;
+  activeFingers?: Set<FingerId>;
+  activeFingerHighlight?: FingerId | null;
   showShiftSymbols?: boolean;
   showFunctionRow?: boolean;
   capsLockActive?: boolean;
   shiftActive?: boolean;
   scale?: 'compact' | 'normal' | 'large';
-  onVirtualKeyPress?: (code: string, label: string) => void;
+  onVirtualKeyPress?: (code: string, label: string, finger?: FingerId) => void;
 }
 
 export const InteractiveKeyboard: React.FC<InteractiveKeyboardProps> = ({
@@ -196,6 +201,9 @@ export const InteractiveKeyboard: React.FC<InteractiveKeyboardProps> = ({
   correctCodes = [],
   incorrectCodes = [],
   showFingerColors = false,
+  showFingerLegend,
+  activeFingers,
+  activeFingerHighlight = null,
   showShiftSymbols = true,
   showFunctionRow = true,
   capsLockActive = false,
@@ -203,6 +211,7 @@ export const InteractiveKeyboard: React.FC<InteractiveKeyboardProps> = ({
   scale = 'normal',
   onVirtualKeyPress,
 }) => {
+  const displayLegend = showFingerLegend ?? showFingerColors;
   const rows = showFunctionRow ? KEYBOARD_ROWS : KEYBOARD_ROWS.slice(1);
   const highlightSet = new Set(highlightedCodes);
   const correctSet = new Set(correctCodes);
@@ -305,17 +314,24 @@ export const InteractiveKeyboard: React.FC<InteractiveKeyboardProps> = ({
               const primaryLabel = getKeyLabel(key);
               const shiftSym = os === 'mac' && key.macShiftLabel ? key.macShiftLabel : key.shiftLabel;
               const isSmallRow = showFunctionRow && rowIdx === 0;
+              const isDimmedByFilter =
+                Boolean(activeFingers) &&
+                (!key.finger || !activeFingers!.has(key.finger)) &&
+                !isPressed &&
+                !isHighlighted;
 
               return (
                 <button
                   key={key.code}
                   type="button"
-                  onClick={() => onVirtualKeyPress?.(key.code, primaryLabel)}
+                  onClick={() => onVirtualKeyPress?.(key.code, primaryLabel, key.finger)}
                   style={{ flex: key.width || 1, ...bgStyle }}
                   aria-label={`${primaryLabel} key`}
                   className={`relative rounded border flex flex-col items-center justify-center px-1 transition-all duration-100 cursor-pointer ${
                     isSmallRow ? 'h-8 text-[11px]' : keyHeightClass
-                  } ${stateClasses} ${isPressed ? 'translate-y-[2px] scale-[0.97]' : ''}`}
+                  } ${stateClasses} ${isPressed ? 'translate-y-[2px] scale-[0.97]' : ''} ${
+                    isDimmedByFilter ? 'opacity-25' : ''
+                  }`}
                 >
                   {showShiftSymbols && shiftSym && (
                     <span
@@ -350,22 +366,35 @@ export const InteractiveKeyboard: React.FC<InteractiveKeyboardProps> = ({
         ))}
       </div>
 
-      {showFingerColors && (
+      {displayLegend && (
         <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-secondary)]">
           <span className="font-medium text-[var(--text-primary)]">Finger Guide:</span>
           {(['left-pinky', 'left-ring', 'left-middle', 'left-index', 'thumb', 'right-index', 'right-middle', 'right-ring', 'right-pinky'] as const).map(
-            (finger) => (
-              <span key={finger} className="inline-flex items-center gap-1.5">
+            (finger) => {
+              const isSelected = !activeFingers || activeFingers.has(finger);
+              const isHighlighted = activeFingerHighlight === finger;
+              return (
                 <span
-                  className="w-2.5 h-2.5 rounded-sm border"
-                  style={{
-                    backgroundColor: FINGER_COLORS[finger].bg,
-                    borderColor: FINGER_COLORS[finger].border,
-                  }}
-                />
-                <span>{FINGER_COLORS[finger].label}</span>
-              </span>
-            )
+                  key={finger}
+                  className={`inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded transition-colors ${
+                    isHighlighted
+                      ? 'bg-[var(--accent-bg)] text-[var(--accent-text)] font-semibold'
+                      : isSelected
+                      ? 'text-[var(--text-primary)]'
+                      : 'opacity-35'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-sm border"
+                    style={{
+                      backgroundColor: FINGER_COLORS[finger].bg,
+                      borderColor: FINGER_COLORS[finger].border,
+                    }}
+                  />
+                  <span>{FINGER_COLORS[finger].label}</span>
+                </span>
+              );
+            }
           )}
         </div>
       )}

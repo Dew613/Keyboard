@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, RotateCcw } from 'lucide-react';
 import {
   AccessibilityPreferences,
+  CharacterSprintRecord,
+  FingerTrainingRecord,
   TouchTypingLessonId,
   TypingAttempt,
   TypingTextSize,
@@ -10,14 +12,20 @@ import {
 import { playKeySound } from '../utils/sound';
 import { TOUCH_TYPING_LESSON_ORDER } from '../utils/storage';
 import { generateWordRound } from '../utils/words';
+import { CharacterSprint } from './CharacterSprint';
+import { FingerHandTraining } from './FingerHandTraining';
 import { charToKeyCode, InteractiveKeyboard } from './InteractiveKeyboard';
 import { SpeakButton } from './SpeakButton';
 import { TypingExercise, TypingSessionResult } from './TypingExercise';
+
+type TouchTypingToolId = 'character-sprint' | 'finger-training';
 
 interface TouchTypingModeProps {
   activeLessonId: TouchTypingLessonId;
   onSelectLesson: (id: TouchTypingLessonId) => void;
   onSaveAttempt: (lessonId: TouchTypingLessonId, attempt: TypingAttempt) => void;
+  onSaveCharacterSprintRecord: (record: CharacterSprintRecord) => void;
+  onSaveFingerTrainingRecord: (record: FingerTrainingRecord) => void;
   onReturnToDashboard: () => void;
   progress: UserProgress;
   prefs: AccessibilityPreferences;
@@ -76,6 +84,8 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
   activeLessonId,
   onSelectLesson,
   onSaveAttempt,
+  onSaveCharacterSprintRecord,
+  onSaveFingerTrainingRecord,
   onReturnToDashboard,
   progress,
   prefs,
@@ -83,6 +93,8 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
   focusMode,
   onToggleFocusMode,
 }) => {
+  const [activeTool, setActiveTool] = useState<TouchTypingToolId | null>(null);
+
   // Home row interactive practice state
   const [homeIdx, setHomeIdx] = useState(0);
   const [homePressedCodes, setHomePressedCodes] = useState<Set<string>>(new Set());
@@ -110,7 +122,7 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
 
   // Home row key listener
   useEffect(() => {
-    if (activeLessonId !== 'home-row-intro') return;
+    if (activeTool !== null || activeLessonId !== 'home-row-intro') return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       setHomePressedCodes((prev) => new Set(prev).add(e.code));
@@ -159,7 +171,7 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [activeLessonId, homeIdx, homeCompleted, prefs, onSaveAttempt]);
+  }, [activeTool, activeLessonId, homeIdx, homeCompleted, prefs, onSaveAttempt]);
 
   const startRound = () => {
     if (activeLessonId === 'home-row-intro') return;
@@ -205,12 +217,15 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2">
             {TOUCH_TYPING_LESSON_ORDER.map((item) => {
               const done = progress.completedTouchTypingLessons.includes(item.id);
-              const active = item.id === activeLessonId;
+              const active = activeTool === null && item.id === activeLessonId;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onSelectLesson(item.id)}
+                  onClick={() => {
+                    setActiveTool(null);
+                    onSelectLesson(item.id);
+                  }}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'border-[var(--accent)] bg-[var(--accent-bg)] text-[var(--accent-text)]'
@@ -224,12 +239,58 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
                 </button>
               );
             })}
+
+            <span className="h-5 w-px bg-[var(--border)] mx-1 shrink-0" aria-hidden="true" />
+
+            {(
+              [
+                { id: 'character-sprint', label: 'Character Sprint' },
+                { id: 'finger-training', label: 'Finger & Hand Training' },
+              ] as { id: TouchTypingToolId; label: string }[]
+            ).map((tool) => {
+              const active = activeTool === tool.id;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() => setActiveTool(tool.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[var(--accent)] bg-[var(--accent-bg)] text-[var(--accent-text)]'
+                      : 'border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-secondary)]'
+                  }`}
+                >
+                  <span>{tool.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
+      {/* Training Tools */}
+      {activeTool === 'character-sprint' && (
+        <CharacterSprint
+          prefs={prefs}
+          history={progress.characterSprintHistory || []}
+          focusMode={focusMode}
+          onToggleFocusMode={onToggleFocusMode}
+          onSaveRecord={onSaveCharacterSprintRecord}
+        />
+      )}
+
+      {activeTool === 'finger-training' && (
+        <FingerHandTraining
+          prefs={prefs}
+          history={progress.fingerTrainingHistory || []}
+          focusMode={focusMode}
+          onToggleFocusMode={onToggleFocusMode}
+          onSaveRecord={onSaveFingerTrainingRecord}
+        />
+      )}
+
       {/* Home Row Finger Placement Lesson */}
-      {activeLessonId === 'home-row-intro' && (
+      {activeTool === null && activeLessonId === 'home-row-intro' && (
         <div className="space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
@@ -332,7 +393,7 @@ export const TouchTypingMode: React.FC<TouchTypingModeProps> = ({
       )}
 
       {/* Word Lessons 1 to 4 */}
-      {activeLessonId !== 'home-row-intro' && (
+      {activeTool === null && activeLessonId !== 'home-row-intro' && (
         <>
           {phase === 'intro' && (
             <div className="max-w-2xl space-y-6 py-4">

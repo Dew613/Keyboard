@@ -16,7 +16,9 @@ import { TouchTypingMode } from './components/TouchTypingMode';
 import {
   AccessibilityPreferences,
   AppSection,
+  CharacterSprintRecord,
   FamiliarityLessonId,
+  FingerTrainingRecord,
   OperatingSystem,
   TouchTypingLessonId,
   TypingAttempt,
@@ -150,6 +152,22 @@ export default function App() {
     }));
   };
 
+  const handleSaveCharacterSprintRecord = (record: CharacterSprintRecord) => {
+    setProgress((prev) => ({
+      ...prev,
+      totalSessions: prev.totalSessions + 1,
+      characterSprintHistory: [...(prev.characterSprintHistory || []), record].slice(-50),
+    }));
+  };
+
+  const handleSaveFingerTrainingRecord = (record: FingerTrainingRecord) => {
+    setProgress((prev) => ({
+      ...prev,
+      totalSessions: prev.totalSessions + 1,
+      fingerTrainingHistory: [...(prev.fingerTrainingHistory || []), record].slice(-50),
+    }));
+  };
+
   const handleResetProgress = () => {
     const fresh = resetAllProgress();
     setProgress(fresh);
@@ -195,6 +213,8 @@ export default function App() {
           activeLessonId={activeTouchTypingLesson}
           onSelectLesson={handleOpenTouchTypingLesson}
           onSaveAttempt={handleSaveTouchTypingAttempt}
+          onSaveCharacterSprintRecord={handleSaveCharacterSprintRecord}
+          onSaveFingerTrainingRecord={handleSaveFingerTrainingRecord}
           onReturnToDashboard={() => handleNavigate('home')}
           progress={progress}
           prefs={prefs}

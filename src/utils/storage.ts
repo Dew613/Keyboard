@@ -46,6 +46,8 @@ export function getDefaultProgress(): UserProgress {
     lastTouchTypingLesson: 'home-row-intro',
     totalSessions: 0,
     attempts: [],
+    characterSprintHistory: [],
+    fingerTrainingHistory: [],
     sidebarCollapsed: false,
   };
 }

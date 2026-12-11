@@ -59,6 +59,42 @@ export interface AccessibilityPreferences {
   os: OperatingSystem;
 }
 
+export type FingerId =
+  | 'left-pinky'
+  | 'left-ring'
+  | 'left-middle'
+  | 'left-index'
+  | 'thumb'
+  | 'right-index'
+  | 'right-middle'
+  | 'right-ring'
+  | 'right-pinky';
+
+export interface CharacterSprintRecord {
+  id: string;
+  timestamp: number;
+  completed: boolean;
+  totalUniqueRequired: number;
+  uniqueTyped: number;
+  timeTakenSeconds: number;
+  incorrectKeystrokes: number;
+  accuracy: number;
+  configLabel: string;
+  configKey: string;
+}
+
+export interface FingerTrainingRecord {
+  id: string;
+  timestamp: number;
+  fingersLabel: string;
+  totalCharsTyped: number;
+  correctChars: number;
+  incorrectChars: number;
+  accuracy: number;
+  completedExercises: number;
+  durationSeconds: number;
+}
+
 export interface UserProgress {
   completedFamiliarityLessons: FamiliarityLessonId[];
   completedTouchTypingLessons: TouchTypingLessonId[];
@@ -66,6 +102,8 @@ export interface UserProgress {
   lastTouchTypingLesson: TouchTypingLessonId;
   totalSessions: number;
   attempts: TypingAttempt[];
+  characterSprintHistory?: CharacterSprintRecord[];
+  fingerTrainingHistory?: FingerTrainingRecord[];
   sidebarCollapsed: boolean;
 }
 
@@ -76,7 +114,7 @@ export interface KeyDefinition {
   macLabel?: string;
   macShiftLabel?: string;
   width?: number; // unit width in flex units (1 = standard key)
-  finger?: 'left-pinky' | 'left-ring' | 'left-middle' | 'left-index' | 'thumb' | 'right-index' | 'right-middle' | 'right-ring' | 'right-pinky';
+  finger?: FingerId;
   isModifier?: boolean;
   bump?: boolean;
   row?: number;
